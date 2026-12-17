@@ -22,7 +22,7 @@
   border-left: 4px solid var(--color-primary);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
-  z-index: 150; /* Above graph, below toolbar, same level as detail panel */
+  z-index: var(--z-modal); /* Keep Help text and controls above the minimap. */
   overflow-y: auto;
   transform: translateX(0);
   transition: transform 0.3s var(--ease-out, ease-out);

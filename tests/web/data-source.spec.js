@@ -180,9 +180,20 @@ for (const mobile of [false, true]) {
 
 test('Help uses the domain color for Model without a fixed color name', async ({ page }) => {
   await loadExplorer(page, false);
+  await page.addStyleTag({ content: readWeb('css/components/help-panel.css') });
+  await page.addStyleTag({ content: readWeb('css/graph/cytoscape.css') });
   await page.addScriptTag({ content: readWeb('help/content.js') });
   await page.addScriptTag({ content: readWeb('js/help.js') });
-  await page.evaluate(() => populateHelpContent());
+  await page.evaluate(() => {
+    populateHelpContent();
+    document.getElementById('help-panel').classList.remove('hidden');
+  });
+  // The minimap shares this corner with the scrollable Help dialog.
+  await expect.poll(() => page.evaluate(() => {
+    const rect = document.getElementById('cy-navigator').getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    return document.getElementById('help-panel').contains(hit);
+  })).toBe(true);
   await expect(page.locator('#help-quick-start')).toContainText('Colors vary by domain');
   await expect(page.locator('#help-quick-start')).not.toContainText(/violet/i);
   const row = page.locator('#help-topic-reading .color-item').filter({ hasText: /\bModel\b/ });
