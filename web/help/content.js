@@ -8,16 +8,25 @@
 const HelpContent = {
   // Quick Start Tab - Single-page onboarding
   quickStart: `
-    <div class="help-section" style="text-align:center; padding: 8px 0;">
-      <button class="tour-btn tour-btn-primary" onclick="retakeTour()" style="font-size: 14px;">
-        Take the Guided Tour
-      </button>
+    <div class="help-section">
+      <h3>Explore sample data</h3>
+      <p>
+        Turn on <strong>Sample data</strong> in the toolbar (<strong>Sample</strong> on mobile).
+        The switch moves to the right. The heading shows the sample size, starting with <strong>Medium sample</strong>.
+        The sample uses generated AI examples, even when you start in another domain.
+      </p>
+      <p>
+        To change size, open <strong>Filters</strong> with the sliders icon and choose
+        <strong>Small</strong>, <strong>Medium</strong> or <strong>Large</strong> under
+        <strong>Data Source</strong>. Desktop also offers <strong>Stress</strong>.
+        Turn the switch off to return to your domain’s live data and restore your live filters.
+      </p>
     </div>
 
     <div class="help-section">
       <h3>What am I looking at?</h3>
       <p>
-        This is a <strong>knowledge graph of AI trends</strong> extracted from news articles,
+        The live graph shows <strong>trends in your selected domain</strong> drawn from news articles,
         research papers, and blog posts. Nodes represent entities (organizations, models, tools, etc.)
         and edges represent relationships between them.
       </p>
@@ -25,7 +34,7 @@ const HelpContent = {
         <li><strong>Nodes</strong> = entities (OpenAI, GPT-5, datasets, papers, etc.)</li>
         <li><strong>Edges</strong> = relationships (launched, uses, trained on, etc.)</li>
         <li><strong>Node size</strong> = activity level (mentions and velocity)</li>
-        <li><strong>Node color</strong> = entity type (blue = Org, violet = Model, etc.)</li>
+        <li><strong>Node color</strong> indicates entity type. Colors vary by domain. Select a node to read its type.</li>
       </ul>
     </div>
 
@@ -166,18 +175,22 @@ const HelpContent = {
         </p>
 
         <h4>Node Color (Entity Type)</h4>
+        <p>
+          Colors depend on the selected domain. Samples use that domain’s colors.
+          Open <strong>Filters → Entity Types</strong> to see the current list.
+        </p>
         <div class="color-legend">
-          <div class="color-item"><span class="color-swatch" style="background: var(--color-org);"></span> Blue = Org (companies, agencies)</div>
-          <div class="color-item"><span class="color-swatch" style="background: var(--color-model);"></span> Violet = Model (AI/ML models)</div>
-          <div class="color-item"><span class="color-swatch" style="background: var(--color-person);"></span> Teal = Person (individuals)</div>
-          <div class="color-item"><span class="color-swatch" style="background: var(--color-tool);"></span> Purple = Tool (software, platforms)</div>
-          <div class="color-item"><span class="color-swatch" style="background: var(--color-dataset);"></span> Orange = Dataset (training data)</div>
-          <div class="color-item"><span class="color-swatch" style="background: var(--color-paper);"></span> Green = Paper (research papers)</div>
-          <div class="color-item"><span class="color-swatch" style="background: var(--color-tech);"></span> Gold = Tech (technologies, techniques)</div>
-          <div class="color-item"><span class="color-swatch" style="background: var(--color-topic);"></span> Slate = Topic (abstract themes)</div>
+          <div class="color-item"><span class="color-swatch" style="background: var(--color-org);"></span> Org (companies, agencies)</div>
+          <div class="color-item"><span class="color-swatch" style="background: var(--color-model);"></span> Model (AI and machine learning models)</div>
+          <div class="color-item"><span class="color-swatch" style="background: var(--color-person);"></span> Person (individuals)</div>
+          <div class="color-item"><span class="color-swatch" style="background: var(--color-tool);"></span> Tool (software, platforms)</div>
+          <div class="color-item"><span class="color-swatch" style="background: var(--color-dataset);"></span> Dataset (training data)</div>
+          <div class="color-item"><span class="color-swatch" style="background: var(--color-paper);"></span> Paper (research papers)</div>
+          <div class="color-item"><span class="color-swatch" style="background: var(--color-tech);"></span> Tech (technologies, techniques)</div>
+          <div class="color-item"><span class="color-swatch" style="background: var(--color-topic);"></span> Topic (abstract themes)</div>
         </div>
         <p class="help-note">
-          <a href="#" onclick="openTopicSection('glossary'); return false;">See full list of 15 entity types →</a>
+          <a href="#" onclick="openTopicSection('glossary'); return false;">See the entity glossary →</a>
         </p>
 
         <h4>Node Opacity (Recency)</h4>
@@ -329,7 +342,7 @@ const HelpContent = {
           </tr>
         </table>
         <p class="help-note">
-          ⚙️ Toggle these on/off in the <strong>Filter panel</strong> (gear icon).
+          Use the sliders icon to change these settings in <strong>Filters</strong>.
         </p>
       `
     },
@@ -378,8 +391,9 @@ const HelpContent = {
       content: `
         <h4>Opening the Filter Panel</h4>
         <p>
-          Click the <strong>gear icon</strong> (⚙) in the top-right toolbar to open the filter panel.
-          It slides in from the right and can be closed by clicking the icon again or clicking outside.
+          Select the <strong>sliders icon</strong> in the toolbar to open Filters.
+          Under <strong>Data Source</strong>, choose Live data or Sample data.
+          Selecting a sample size loads it immediately.
         </p>
 
         <h4>Filter Types</h4>
@@ -436,50 +450,32 @@ const HelpContent = {
     },
 
     dataTiers: {
-      title: 'Data Tiers',
+      title: 'Live and sample data',
       content: `
-        <h4>What Are Data Tiers?</h4>
+        <h4>Switch data sources</h4>
         <p>
-          The <strong>Data dropdown</strong> in the toolbar controls which dataset is loaded.
-          This is primarily a <strong>development and demo feature</strong> for testing performance at different scales.
+          Explorer starts with the latest available graph for your domain.
+          Turn on <strong>Sample data</strong> in the toolbar to explore a generated AI graph.
+          The heading shows the sample size as you move between views.
+          Turn the switch off to restore your live graph and filters. Explorer keeps the
+          date, time window, entity types, relationship kinds and minimum confidence
+          separate for live and sample data. Turn the switch on again to reuse your sample
+          size and filters until you reload the page.
         </p>
-
-        <h4>Available Tiers</h4>
-        <table class="help-table">
-          <tr>
-            <td><strong>Original (~15)</strong></td>
-            <td>Hand-curated initial dataset; very small</td>
-          </tr>
-          <tr>
-            <td><strong>Small (~15)</strong></td>
-            <td>Generated sample with ~15 nodes for quick testing</td>
-          </tr>
-          <tr>
-            <td><strong>Medium (~150)</strong></td>
-            <td>Default; realistic size for daily exploration (150 nodes, ~250 edges)</td>
-          </tr>
-          <tr>
-            <td><strong>Large (~500)</strong></td>
-            <td>Large dataset for testing filter and layout performance</td>
-          </tr>
-          <tr>
-            <td><strong>Stress (~2000)</strong></td>
-            <td>Stress test dataset; may be slow on older hardware</td>
-          </tr>
-        </table>
-
-        <h4>When to Change Tiers</h4>
-        <p>
-          Most users should stay on <strong>Medium</strong>. Switch tiers if:
-        </p>
+        <h4>Choose a size in Filters → Data Source</h4>
         <ul>
-          <li>You want a <strong>quick overview</strong> (use Small)</li>
-          <li>You're exploring a <strong>full multi-week dataset</strong> (use Large)</li>
-          <li>You're testing <strong>performance optimizations</strong> (use Stress)</li>
+          <li><strong>Small</strong> (about 15 nodes) is useful for following a single connection.</li>
+          <li><strong>Medium</strong> (about 150 nodes) is the starting sample.</li>
+          <li><strong>Large</strong> (about 500 nodes) gives you more clusters to explore.</li>
+          <li><strong>Stress</strong> (about 2,000 nodes) is desktop only and may load slowly.</li>
         </ul>
-        <p class="help-note">
-          ⚠️ Stress tier (2000+ nodes) may freeze on slower devices. Use filters to reduce visible nodes.
+        <p>
+          Sizes are generation targets. Each view includes a different subset.
+          For example, Medium has 37 nodes in Trending and 136 in Claims before filtering.
         </p>
+        <h4>Tour sample</h4>
+        <p>The fictional Apex Studios graph is a separate example with 18 nodes in Trending.</p>
+        <button type="button" class="btn" onclick="retakeTour()">Open tour sample</button>
       `
     },
 

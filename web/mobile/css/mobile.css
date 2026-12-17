@@ -10,7 +10,7 @@
    ========================================================================== */
 
 :root {
-  --mobile-toolbar-height: 48px;
+  --mobile-toolbar-height: var(--space-12);
   --bottom-sheet-peek: 0px;       /* when collapsed, fully hidden */
   --bottom-sheet-half: 40vh;
   --bottom-sheet-full: 85vh;
@@ -42,15 +42,29 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--space-2);
+  padding: 0;
   background-color: var(--color-bg-primary);
   border-bottom: var(--border-width) solid var(--border-color);
   z-index: var(--z-sticky);
-  gap: var(--space-2);
+  gap: 0;
+}
+
+#toolbar .sample-switch {
+  flex-direction: column;
+  min-height: var(--mobile-toolbar-height);
+  min-width: var(--space-12);
+  gap: var(--space-1);
+  padding: 0 var(--space-1);
+  font-size: var(--text-xs);
+  border-color: transparent;
+  touch-action: manipulation;
 }
 
 #toolbar .app-title {
-  font-size: var(--text-md);
+  min-width: 0;
+  font-size: clamp(var(--text-xs), 4vw, var(--text-base));
+  line-height: var(--leading-tight);
+  text-wrap: balance;
   font-weight: var(--weight-semibold);
   color: var(--color-text-primary);
   margin: 0;
@@ -61,7 +75,7 @@ html, body {
 #toolbar .toolbar-right {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 0;
 }
 
 /* All toolbar buttons — 48px touch targets */

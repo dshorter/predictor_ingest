@@ -12,7 +12,15 @@ cd web && python -m http.server 8000   # Serve at http://localhost:8000
 
 Or use any static file server (nginx, Caddy, etc.) pointed at `web/`.
 
-Without live data, the app can load **sample datasets** (small/medium/large/stress) bundled in `data/graphs/` — selectable from the filter panel.
+### Try sample data
+
+Turn on **Sample data** in the desktop toolbar or **Sample** on mobile. The switch moves right and the heading reads **Medium sample**. The bundled graphs use generated AI examples across all domains. Switch views to explore the same sample, or turn the switch off to return to the selected domain’s live data.
+
+To change size, open **Filters → Data Source** and choose **Small**, **Medium**, **Large** or **Stress** (desktop only). The heading shows your selection. Size labels are approximate. Each view and its filters determine how many nodes you see.
+
+Explorer remembers your sample size and keeps live and sample filters separate until you reload the page. Switching back restores the date, time window, entity types, relationship kinds and minimum confidence for that source. Node colors follow the selected domain. See **Filters → Entity Types** for the color key.
+
+The separate desktop **Tour sample** uses fictional data from `data/sample/`. Open it from **Help → Topics → Live and sample data** or with `?sample=1` and use the same switch to return to live data.
 
 ## Features
 
@@ -36,6 +44,7 @@ Without live data, the app can load **sample datasets** (small/medium/large/stre
 index.html                  ← Desktop entry point (redirects mobile UA to mobile/)
 ├── js/
 │   ├── app.js              ← App init, state management, theme, data loading
+│   ├── data-source.js      ← Shared toolbar switch, sample tiers and view changes
 │   ├── graph.js            ← Cytoscape instance creation, node/edge interaction
 │   ├── layout.js           ← fcose registration, layout runner, fallback to cose
 │   ├── styles.js           ← Cytoscape stylesheet (node shapes, colors, labels)

@@ -36,7 +36,7 @@
        when the theme toggle changes the attribute at runtime. -->
   <link rel="stylesheet" href="css/tokens.css?v=4">
   <!-- Stylesheets -->
-  <link rel="stylesheet" href="css/main.css?v=19">
+  <link rel="stylesheet" href="css/main.css?v=21">
   <!-- Cytoscape Navigator styles -->
   <link rel="stylesheet" href="https://unpkg.com/cytoscape-navigator@2.0.1/cytoscape-navigator.css">
   <!-- Driver.js — guided tour spotlight/popover -->
@@ -70,6 +70,10 @@
     <header id="toolbar">
       <div class="toolbar-left">
         <h1 class="app-title">AI Trend Graph</h1>
+        <button type="button" id="sample-toggle" class="sample-switch" role="switch"
+                aria-checked="false" aria-controls="cy" disabled>
+          Sample data <span class="sample-switch-track" aria-hidden="true"></span>
+        </button>
 
         <div class="toolbar-divider" aria-hidden="true"></div>
 
@@ -337,7 +341,7 @@
         <div class="empty-state-icon" aria-hidden="true">&#x2205;</div>
         <h2 id="empty-state-heading">No Graph Data</h2>
         <p id="empty-state-message">This view has no data. Try switching to a different view or data source.</p>
-        <p id="empty-state-hint" class="empty-state-hint">Switch to <strong>Sample data</strong> in the filter panel, or try a different <strong>View</strong>.</p>
+        <p id="empty-state-hint" class="empty-state-hint">Turn on <strong>Sample data</strong> in the toolbar, or try a different <strong>View</strong>.</p>
         <button id="empty-state-reset" class="btn btn-primary mt-4 hidden" onclick="resetFiltersFromEmptyState()">
           Reset Filters
         </button>
@@ -374,20 +378,21 @@
 
   <!-- Application scripts -->
   <script src="js/utils.js?v=3"></script>
-  <script src="js/styles.js?v=8"></script>
-  <script src="js/filter.js?v=5"></script>
+  <script src="js/styles.js?v=10"></script>
+  <script src="js/filter.js?v=9"></script>
   <script src="js/search.js?v=3"></script>
   <script src="js/panels.js?v=9"></script>
   <script src="js/tooltips.js?v=4"></script>
   <script src="js/layout.js?v=5"></script>
   <script src="js/graph.js?v=6"></script>
-  <script src="help/content.js?v=2"></script>
+  <script src="help/content.js?v=5"></script>
   <script src="js/help.js?v=2"></script>
   <script src="js/lens.js?v=1"></script>
   <script src="js/domain-switcher.js?v=2"></script>
   <script src="js/whats-hot.js?v=2"></script>
   <script src="js/tour.js?v=1"></script>
   <script src="js/focus.js?v=1"></script>
-  <script src="js/app.js?v=19"></script>
+  <script src="js/data-source.js?v=2"></script>
+  <script src="js/app.js?v=23"></script>
 </body>
 </html>

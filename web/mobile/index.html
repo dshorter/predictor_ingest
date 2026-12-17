@@ -15,8 +15,10 @@
   <link rel="stylesheet" href="../css/components/button.css">
   <link rel="stylesheet" href="../css/components/domain-certificate.css">
 
+  <link rel="stylesheet" href="../css/components/sample-switch.css?v=2">
+
   <!-- Mobile-specific styles (must load after utilities so overrides work) -->
-  <link rel="stylesheet" href="css/mobile.css?v=2">
+  <link rel="stylesheet" href="css/mobile.css?v=3">
 </head>
 <body>
   <!-- Screen reader announcements -->
@@ -36,6 +38,10 @@
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
       </button>
       <h1 class="app-title" id="app-title">Trends</h1>
+      <button type="button" id="sample-toggle" class="sample-switch" role="switch"
+              aria-label="Sample data" aria-checked="false" aria-controls="cy" disabled>
+        Sample <span class="sample-switch-track" aria-hidden="true"></span>
+      </button>
       <div class="toolbar-right">
         <!-- Search — Lucide search -->
         <button id="btn-search" class="btn-icon" title="Search" aria-label="Search nodes">
@@ -256,7 +262,7 @@
         <div class="empty-state-icon" aria-hidden="true">&#x2205;</div>
         <h2>No Graph Data</h2>
         <p id="empty-state-message">This view has no data. Try switching to a different view or data source.</p>
-        <p class="empty-state-hint">Open the menu to switch to <strong>Sample data</strong>, or try a different <strong>View</strong>.</p>
+        <p class="empty-state-hint">Turn on <strong>Sample</strong> in the toolbar, or try a different <strong>View</strong>.</p>
       </div>
     </div>
 
@@ -273,7 +279,7 @@
           <div class="help-card-icon" aria-hidden="true">&#x1F4D6;</div>
           <div class="help-card-text">
             <strong>How to Use This Graph</strong>
-            <span>Navigation, interactions, views, and filters</span>
+            <span>Sample data, navigation, views, and filters</span>
           </div>
           <span class="help-card-arrow" aria-hidden="true">&#x203A;</span>
         </a>
@@ -316,21 +322,22 @@
 
   <!-- Shared application scripts -->
   <script src="../js/utils.js?v=4"></script>
-  <script src="../js/styles.js?v=7"></script>
-  <script src="../js/filter.js?v=6"></script>
+  <script src="../js/styles.js?v=10"></script>
+  <script src="../js/filter.js?v=9"></script>
   <script src="../js/search.js?v=4"></script>
   <script src="../js/layout.js?v=6"></script>
   <script src="../js/graph.js?v=7"></script>
 
   <!-- Help content -->
-  <script src="../help/content.js?v=3"></script>
+  <script src="../help/content.js?v=5"></script>
 
   <!-- Domain switcher (shared) -->
   <script src="../js/domain-switcher.js?v=2"></script>
 
   <!-- Mobile-specific scripts -->
   <script src="js/touch.js?v=3"></script>
-  <script src="js/panels-mobile.js?v=3"></script>
-  <script src="js/app-mobile.js?v=5"></script>
+  <script src="js/panels-mobile.js?v=5"></script>
+  <script src="../js/data-source.js?v=2"></script>
+  <script src="js/app-mobile.js?v=7"></script>
 </body>
 </html>

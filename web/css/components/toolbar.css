@@ -17,20 +17,28 @@
   gap: var(--space-2) var(--space-3);
 }
 
-/* Thin vertical divider between logical toolbar groups */
-.toolbar-divider {
-  width: 1px;
-  height: 24px;
-  background-color: var(--color-border-secondary);
-  flex-shrink: 0;
+/* Wrap groups as units, keeping separators with their controls. */
+#toolbar .toolbar-left {
+  display: contents;
 }
 
-.toolbar-left {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-shrink: 1;
-  min-width: 0;
+#toolbar .toolbar-divider {
+  display: none;
+}
+
+#toolbar .toolbar-group {
+  border-inline-start: var(--border-width) solid var(--color-border-secondary);
+  padding-inline-start: var(--space-3);
+}
+
+#toolbar .sample-switch[aria-checked="true"] ~ #lens-group {
+  display: none;
+}
+
+#toolbar:has(.sample-switch[aria-checked="true"]) .app-title {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: var(--color-text-primary);
 }
 
 .toolbar-right {

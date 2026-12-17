@@ -5,29 +5,32 @@
  * See docs/ux/search-filter.md for specification.
  */
 
+// The initial window and the reset window are the same on both clients.
+const DEFAULT_DATE_WINDOW_DAYS = 30;
+
 class GraphFilter {
   constructor(cy) {
     this.cy = cy;
+    this.setSourceFilters();
     // Derive initial viewPreset from the active view so the velocity
     // filter is only applied when actually on the trending view.
     const initialView = (typeof AppState !== 'undefined' && AppState.currentView) || 'trending';
-    // Use domain config entity types if available, else fall back to AI defaults
-    const domainTypes = (typeof AppState !== 'undefined' && AppState.domainConfig
-      && AppState.domainConfig.entityTypes && AppState.domainConfig.entityTypes.length > 0)
-      ? AppState.domainConfig.entityTypes
-      : ['Org', 'Person', 'Model', 'Tool', 'Dataset', 'Benchmark',
-         'Paper', 'Repo', 'Tech', 'Topic', 'Event', 'Program', 'Location', 'Document', 'Other'];
+    this.setViewPreset(initialView === 'trending' ? 'trending' : 'all');
+  }
+
+  // A source owns its selections. The view and date range are derived after loading.
+  setSourceFilters({ types = defaultEntityTypes(), kinds = ['asserted', 'inferred'], minConfidence = 0.3 } = {}) {
     this.filters = {
       dateStart: null,
       dateEnd: null,
-      types: new Set(domainTypes),
+      types: new Set(types),
       // 'hypothesis' edges are intentionally OFF by default. They are
       // speculative claims not backed by direct evidence; showing them
       // by default would clutter the base graph with low-signal noise.
       // Users can enable them via the Relationship Kind filter panel.
-      kinds: new Set(['asserted', 'inferred']),
-      minConfidence: 0.3,
-      viewPreset: initialView === 'trending' ? 'trending' : 'all'
+      kinds: new Set(kinds),
+      minConfidence,
+      viewPreset: 'all'
     };
   }
 
@@ -191,21 +194,7 @@ class GraphFilter {
    * Reset all filters to defaults
    */
   reset() {
-    // Use domain config entity types if available, else fall back to AI defaults
-    const domainTypes = (typeof AppState !== 'undefined' && AppState.domainConfig
-      && AppState.domainConfig.entityTypes && AppState.domainConfig.entityTypes.length > 0)
-      ? AppState.domainConfig.entityTypes
-      : ['Org', 'Person', 'Model', 'Tool', 'Dataset', 'Benchmark',
-         'Paper', 'Repo', 'Tech', 'Topic', 'Event', 'Program', 'Location', 'Document', 'Other'];
-    this.filters = {
-      dateStart: null,
-      dateEnd: null,
-      types: new Set(domainTypes),
-      // 'hypothesis' intentionally excluded — see constructor comment.
-      kinds: new Set(['asserted', 'inferred']),
-      minConfidence: 0.3,
-      viewPreset: 'all'  // safe default; caller sets view-specific preset
-    };
+    this.setSourceFilters();
     this.apply();
   }
 
@@ -215,9 +204,7 @@ class GraphFilter {
   getActiveFilterCount() {
     let count = 0;
     if (this.filters.dateStart || this.filters.dateEnd) count++;
-    const allTypeCount = (typeof AppState !== 'undefined' && AppState.domainConfig
-      && AppState.domainConfig.entityTypes && AppState.domainConfig.entityTypes.length > 0)
-      ? AppState.domainConfig.entityTypes.length : 15;
+    const allTypeCount = defaultEntityTypes().length;
     if (this.filters.types.size < allTypeCount) count++;
     if (this.filters.kinds.size < 3) count++;
     if (this.filters.minConfidence > 0) count++;
@@ -250,12 +237,23 @@ const _DEFAULT_TYPE_GROUPS = [
  * entityTypes without groups, auto-generate a single "All Types" group.
  */
 function getTypeGroups() {
-  const dc = (typeof AppState !== 'undefined') && AppState.domainConfig;
+  const dc = filterDomainConfig();
   if (dc && dc.typeGroups && dc.typeGroups.length > 0) return dc.typeGroups;
   if (dc && dc.entityTypes && dc.entityTypes.length > 0) {
     return [{ label: 'All Types', types: dc.entityTypes }];
   }
   return _DEFAULT_TYPE_GROUPS;
+}
+
+// Both bundled samples use the default AI taxonomy, regardless of the live domain.
+function filterDomainConfig() {
+  if (typeof AppState === 'undefined') return null;
+  return AppState.dataSource === 'live' ? AppState.domainConfig : null;
+}
+
+function defaultEntityTypes() {
+  const types = filterDomainConfig()?.entityTypes;
+  return types?.length ? types : _DEFAULT_TYPE_GROUPS.flatMap(group => group.types);
 }
 
 /**
@@ -321,33 +319,6 @@ function initializeFilterPanel(filter) {
   // Populate type filters dynamically (pass filter for event binding)
   populateTypeFilters(filter.cy, filter);
 
-  // --- Data source radios ---
-  const dataSourceRadios = document.querySelectorAll('input[name="data-source"]');
-  const sampleTierList = document.getElementById('sample-tier-list');
-
-  dataSourceRadios.forEach(radio => {
-    radio.addEventListener('change', async () => {
-      const isSample = radio.value === 'sample';
-
-      // Show/hide sample tier list
-      if (sampleTierList) {
-        sampleTierList.classList.toggle('hidden', !isSample);
-      }
-
-      // Switch data source
-      const tier = isSample ? AppState.currentTier : null;
-      await switchDataSource(radio.value, tier);
-    });
-  });
-
-  // --- Sample tier radios ---
-  const tierRadios = document.querySelectorAll('input[name="sample-tier"]');
-  tierRadios.forEach(radio => {
-    radio.addEventListener('change', async () => {
-      await switchDataSource('sample', radio.value);
-    });
-  });
-
   // --- Date presets (calculate from anchor) ---
   const datePresets = document.querySelectorAll('.date-presets button');
   datePresets.forEach(btn => {
@@ -378,13 +349,7 @@ function initializeFilterPanel(filter) {
     });
   });
 
-  // Quick-filter pill buttons — pull from domain config groups when available
-  const _groups = getTypeGroups();
-  const TECH_TYPES = (_groups.find(g => /tech|craft/i.test(g.label)) || {}).types
-                     || ['Model', 'Tool', 'Tech', 'Dataset', 'Benchmark'];
-  const ORG_TYPES  = (_groups.find(g => /people|actor|org|compan/i.test(g.label)) || {}).types
-                     || ['Org', 'Person', 'Program'];
-
+  // Resolve groups on each click because the source can change.
   function applyQuickFilter(enabledTypes) {
     const checkboxes = document.querySelectorAll('[data-type]:not([disabled])');
     checkboxes.forEach(cb => {
@@ -398,10 +363,12 @@ function initializeFilterPanel(filter) {
     applyQuickFilter(null);   // null = enable all
   });
   document.getElementById('quick-filter-tech')?.addEventListener('click', () => {
-    applyQuickFilter(TECH_TYPES);
+    const group = getTypeGroups().find(g => /tech|craft/i.test(g.label));
+    applyQuickFilter(group?.types || ['Model', 'Tool', 'Tech', 'Dataset', 'Benchmark']);
   });
   document.getElementById('quick-filter-orgs')?.addEventListener('click', () => {
-    applyQuickFilter(ORG_TYPES);
+    const group = getTypeGroups().find(g => /people|actor|org|compan/i.test(g.label));
+    applyQuickFilter(group?.types || ['Org', 'Person', 'Program']);
   });
   document.getElementById('quick-filter-none')?.addEventListener('click', () => {
     applyQuickFilter([]);     // empty = disable all
@@ -440,9 +407,9 @@ function initializeFilterPanel(filter) {
     const currentView = AppState.currentView || 'trending';
     filter.setViewPreset(currentView === 'trending' ? 'trending' : 'all');
 
-    // Reset anchor to today and preset to 30d
-    AppState.anchorDate = today();
-    AppState.activePresetDays = 30;
+    // Keep the default window inside the loaded snapshot.
+    AppState.anchorDate = AppState.isSnapshot ? AppState.dateRange.end : today();
+    AppState.activePresetDays = DEFAULT_DATE_WINDOW_DAYS;
     const dateInput = document.getElementById('date-anchor');
     if (dateInput) dateInput.value = AppState.anchorDate;
     applyDateFilterFromAnchor();
@@ -455,9 +422,49 @@ function initializeFilterPanel(filter) {
   // NOTE: Filter panel toggle is handled in app.js to avoid duplicate handlers
 }
 
-/**
- * Sync filter UI with filter state
- */
+// Keep the mobile menu and filter sheet in sync with the desktop preset behavior.
+function syncDatePresets() {
+  const active = String(AppState.activePresetDays ?? 'all');
+  document.querySelectorAll('.date-presets button').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.days === active);
+  });
+}
+
+function applyDateFilterFromAnchor() {
+  const { filter, activePresetDays: days } = AppState;
+  if (!filter) return;
+  if (days === null) {
+    filter.setDateRange(null, null);
+  } else {
+    const end = AppState.anchorDate || today();
+    const start = new Date(new Date(end).getTime() - days * 86400000);
+    filter.setDateRange(start.toISOString().slice(0, 10), end);
+  }
+  filter.apply();
+  syncDatePresets();
+  updateDateRangeDisplay(filter.getState(), days);
+}
+
+// Desktop shows the actual filtered dates next to the picker. Date-only ISO
+// strings parse as UTC, so format local midnight to keep the same calendar day.
+function updateDateRangeDisplay({ dateStart, dateEnd }, days) {
+  const info = document.getElementById('date-range-info');
+  if (!info) return;
+
+  const label = day => formatDate(day + 'T00:00:00');
+  const range = days === null ? 'All dates' : `${label(dateStart)} – ${label(dateEnd)}`;
+  info.textContent = AppState.isSnapshot ? `${range} (snapshot)` : range;
+  if (AppState.isSnapshot) {
+    const latest = AppState.dateRange.end;
+    info.title = AppState.dataSource === 'live'
+      ? `Snapshot: latest article ${latest}. This domain is not currently being updated.`
+      : `Sample data through ${latest}`;
+  } else {
+    info.title = days === null ? 'Showing all dates' : `Showing ${days} days ending ${dateEnd}`;
+  }
+}
+
+/** Sync filter UI with filter state. */
 function syncFilterUI(filter) {
   const state = filter.getState();
 

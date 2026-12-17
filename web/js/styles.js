@@ -125,7 +125,7 @@ function _collectHotNodes(cy, limit) {
  * Start the animated flame glow on trending nodes (top hot-list entities).
  * Cycles the border color through the same red-orange → gold gradient as the
  * hot-panel border, with a thicker border to make the effect visible.
- * Data is batch-updated overnight so nodes are collected once at startup.
+ * Recollect nodes after each graph replacement so the glow follows the source.
  * Respects prefers-reduced-motion: uses a static warm border instead.
  * @param {object} cy - Cytoscape instance
  * @param {number} [limit=10] - Max nodes to glow (matches hot-panel limit)
@@ -152,9 +152,11 @@ function startFlameGlow(cy, limit) {
     return;
   }
 
-  const start = performance.now();
-
+  // A frame timestamp can precede performance.now() during a graph switch.
+  // Use the first frame as the origin so the color index is never negative.
+  let start;
   function tick(now) {
+    if (start === undefined) start = now;
     const color = _flameColor(flameColors, now - start);
     hotNodes.style({
       'border-color': color,

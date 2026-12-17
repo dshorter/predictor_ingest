@@ -4,21 +4,18 @@
  * Initializes all components and manages application state.
  */
 
-// Default date window (days). Matches DEFAULT_DATE_WINDOW_DAYS in src/config/.
-// Exposed here so the UI can set an initial filter without a server round-trip.
-const DEFAULT_DATE_WINDOW_DAYS = 30;
-
 // prefersReducedMotion is declared in layout.js (which loads before app.js).
 // All cy.animate() duration fields in this file reference that global.
 
 // Application state
 const AppState = {
   currentView: 'trending',
-  dataSource: 'live',       // 'live' | 'sample'
+  dataRoot: 'data',
+  dataSource: 'live',       // 'live' | 'sample' | 'tour-sample'
   currentTier: 'medium',    // sample tier (only used when dataSource === 'sample')
   domain: new URLSearchParams(window.location.search).get('domain') || 'film', // from URL param
   anchorDate: null,          // ISO date string — the "as of" anchor for filtering
-  activePresetDays: 30,      // which preset is active (7, 30, 90, or null for All)
+  activePresetDays: DEFAULT_DATE_WINDOW_DAYS,      // which preset is active (7, 30, 90, or null for All)
   dateRange: null,           // { start, end } from meta — article publication dates
   isSnapshot: false,         // true when meta.dateRange.end is meaningfully behind today
   isLoading: false,
@@ -218,33 +215,6 @@ function toggleNavigator() {
 }
 
 /**
- * Get data URL for a view, based on current data source and domain.
- * Live → data/graphs/live/{domain}/{view}.json
- * Sample → data/graphs/{tier}/{view}.json
- */
-function getDataUrl(view) {
-  const basePath = 'data/graphs';
-  if (AppState.dataSource === 'tour-sample') {
-    return `data/sample/${view}.json`;
-  }
-  if (AppState.dataSource === 'sample') {
-    const tier = AppState.currentTier || 'medium';
-    return `${basePath}/${tier}/${view}.json`;
-  }
-  const domain = AppState.domain || 'film';
-  return `${basePath}/live/${domain}/${view}.json`;
-}
-
-/**
- * Switch to a different data source or tier. Reloads graph data.
- */
-async function switchDataSource(source, tier) {
-  AppState.dataSource = source;
-  if (tier) AppState.currentTier = tier;
-  await switchView(AppState.currentView);
-}
-
-/**
  * Initialize the application
  */
 async function initializeApp() {
@@ -281,25 +251,12 @@ async function initializeApp() {
       dateInput.value = AppState.anchorDate;
     }
 
-    // Decide data source: tour sample data for first-time visitors, live otherwise
-    const urlParams = new URLSearchParams(window.location.search);
-    const forceSample = urlParams.has('sample');
-
-    if (forceSample) {
+    // An explicit tour link loads the curated sample. Otherwise start live.
+    if (new URLSearchParams(location.search).has('sample')) {
       AppState.dataSource = 'tour-sample';
-    } else {
-      AppState.dataSource = 'live';
     }
 
-    // Sync the radio buttons to match
-    const liveRadio = document.querySelector('input[name="data-source"][value="live"]');
-    if (liveRadio) liveRadio.checked = true;
-    const sampleList = document.getElementById('sample-tier-list');
-    if (sampleList) sampleList.classList.add('hidden');
-
-    // Load default data
-    const dataUrl = getDataUrl(AppState.currentView);
-    const data = await loadGraphData(dataUrl);
+    const data = await loadInitialGraph();
 
     // Initialize Cytoscape
     AppState.cy = initializeGraph(container, data, getCytoscapeStyles());
@@ -318,6 +275,7 @@ async function initializeApp() {
     initializeTooltips(AppState.cy);
     initializeSearch(AppState.cy);
     AppState.filter = initializeFilters(AppState.cy);
+    initializeDataSource();
 
     // Apply default 30-day filter based on anchor date
     applyDateFilterFromAnchor();
@@ -711,71 +669,16 @@ function handleArrowNavigation(e, cy) {
   }
 }
 
-/**
- * Switch to a different view
- */
-async function switchView(view) {
-  AppState.currentView = view;
-  const dataUrl = getDataUrl(view);
-
-  // Crossfade: fade the canvas to 50% while new data loads, snap back on layoutstop
-  const cyEl = document.getElementById('cy');
-  if (cyEl && !prefersReducedMotion) {
-    cyEl.classList.add('view-switching');
-  }
-
-  try {
-    showLoading('Switching view...');
-    const data = await loadGraphData(dataUrl);
-
-    // Clear and reload
-    AppState.cy.elements().remove();
-    addElements(AppState.cy, data.elements);
-    applyNewClass(AppState.cy);
-    stampFavicons(AppState.cy);
-
-    // Re-run layout; fade canvas back in and re-initialize navigator on completion
-    const layout = runLayout(AppState.cy);
-    layout.on('layoutstop', () => {
-      if (cyEl) cyEl.classList.remove('view-switching');
-      initNavigator(AppState.cy);
-    });
-
-    // Refresh filter panel counts and re-bind event handlers for new data
-    if (AppState.filter) {
-      // Sync viewPreset to match the active view — the trending
-      // velocity filter should only apply in the trending view;
-      // claims/mentions/dependencies should show all matching nodes.
-      AppState.filter.setViewPreset(view === 'trending' ? 'trending' : 'all');
-      populateTypeFilters(AppState.cy, AppState.filter);
-      syncFilterUI(AppState.filter);
-      applyDateFilterFromAnchor();
-    }
-
-    // Re-apply lens after view switch
-    if (typeof applyLens === 'function') applyLens(AppState.cy);
-
-    // Update stats
-    updateStatsDisplay(AppState.cy);
-
-    // Refresh hot panel if open
-    if (typeof refreshHotPanel === 'function') refreshHotPanel(AppState.cy);
-
-    hideLoading();
-
-    // Announce
-    const stats = getGraphStats(AppState.cy);
-    announceToScreenReader(`Switched to ${view} view. ${stats.nodeCount} nodes.`);
-
-  } catch (error) {
-    console.error('Failed to switch view:', error);
-    if (cyEl) cyEl.classList.remove('view-switching');
-    hideLoading();
-    // Show a non-fatal warning — don't crash the UI
-    showWarning(
-      `Could not load "${view}" view. The data may not exist for this selection.`
-    );
-  }
+/** Desktop layout and minimap after replacing the graph. */
+function layoutGraphView(cy) {
+  applyNewClass(cy);
+  stampFavicons(cy);
+  startFlameGlow(cy);
+  const layout = runLayout(cy);
+  layout.on('layoutstop', () => {
+    document.getElementById('cy').classList.remove('view-switching');
+    initNavigator(cy);
+  });
 }
 
 /**
@@ -809,70 +712,6 @@ function toggleFilterPanel() {
         cyEl.classList.toggle('panel-right-open', wasCollapsed);
       }
     }
-  }
-}
-
-/**
- * Apply date filter computed from the anchor date and active preset.
- * Called when anchor date changes or when a preset button is clicked.
- */
-function applyDateFilterFromAnchor() {
-  const filter = AppState.filter;
-  if (!filter) return;
-
-  const anchor = AppState.anchorDate || today();
-  const days = AppState.activePresetDays;
-
-  if (days === null) {
-    // "All" preset — no date filtering
-    filter.setDateRange(null, null);
-  } else {
-    const endDate = anchor;
-    const startMs = new Date(anchor).getTime() - days * 86400000;
-    const startDate = new Date(startMs).toISOString().split('T')[0];
-    filter.setDateRange(startDate, endDate);
-  }
-
-  filter.apply();
-
-  // Update the date range info display
-  updateDateRangeDisplay();
-
-  // Sync preset button active states
-  const presetBtns = document.querySelectorAll('.date-presets button');
-  presetBtns.forEach(btn => {
-    const btnDays = btn.dataset.days;
-    const isActive = (days === null && btnDays === 'all') ||
-                     (days !== null && btnDays === String(days));
-    btn.classList.toggle('active', isActive);
-  });
-
-  console.log(`Date filter applied: anchor=${anchor}, preset=${days}d`);
-}
-
-/**
- * Update the date range info text next to the anchor date picker.
- */
-function updateDateRangeDisplay() {
-  const dateInfo = document.getElementById('date-range-info');
-  if (!dateInfo) return;
-
-  const anchor = AppState.anchorDate || today();
-  const days = AppState.activePresetDays;
-
-  const suffix = AppState.isSnapshot ? ' (snapshot)' : '';
-  if (days === null) {
-    dateInfo.textContent = `All dates${suffix}`;
-    dateInfo.title = AppState.isSnapshot
-      ? `Snapshot: latest article ${anchor}. This domain is not currently being updated.`
-      : 'Showing all dates';
-  } else {
-    const startMs = new Date(anchor).getTime() - days * 86400000;
-    const startDate = new Date(startMs).toISOString().split('T')[0];
-    dateInfo.textContent = `${formatDate(startDate)} – ${formatDate(anchor)}${suffix}`;
-    dateInfo.title = AppState.isSnapshot
-      ? `Snapshot: latest article ${anchor}. This domain is not currently being updated.`
-      : `Showing ${days} days ending ${anchor}`;
   }
 }
 

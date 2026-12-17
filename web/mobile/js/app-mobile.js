@@ -14,9 +14,6 @@
  * potentially be added to tablet layouts in the future.
  */
 
-// Default date window (matches desktop)
-var DEFAULT_DATE_WINDOW_DAYS = 30;
-
 // Mobile-specific scale thresholds (lower than desktop)
 var MOBILE_SCALE_THRESHOLDS = {
   OPTIMAL: 50,
@@ -28,12 +25,13 @@ var MOBILE_SCALE_THRESHOLDS = {
 // Application state (mirrors desktop AppState, no navigator)
 var AppState = {
   currentView: 'trending',
+  dataRoot: '../data',
   dataSource: 'live',
   currentTier: 'medium',
   domain: new URLSearchParams(window.location.search).get('domain') || 'ai',
   domainConfig: null,
   anchorDate: null,
-  activePresetDays: 30,
+  activePresetDays: DEFAULT_DATE_WINDOW_DAYS,
   dateRange: null,
   isLoading: false,
   cy: null,
@@ -136,26 +134,6 @@ function reapplyGraphStyles() {
     AppState.cy.style(getCytoscapeStyles());
     AppState.cy.style().update();
   }
-}
-
-/* ============================================================
-   Data URL
-   ============================================================ */
-
-function getDataUrl(view) {
-  var basePath = '../data/graphs';
-  if (AppState.dataSource === 'sample') {
-    var tier = AppState.currentTier || 'medium';
-    return basePath + '/' + tier + '/' + view + '.json';
-  }
-  var domain = AppState.domain || 'ai';
-  return basePath + '/live/' + domain + '/' + view + '.json';
-}
-
-async function switchDataSource(source, tier) {
-  AppState.dataSource = source;
-  if (tier) AppState.currentTier = tier;
-  await switchView(AppState.currentView);
 }
 
 /* ============================================================
@@ -302,8 +280,6 @@ function initializeMobileToolbar(cy) {
     btn.addEventListener('click', function() {
       var days = btn.dataset.days;
       AppState.activePresetDays = (days === 'all') ? null : parseInt(days);
-      menuPresets.forEach(function(b) { b.classList.remove('active'); });
-      btn.classList.add('active');
       applyDateFilterFromAnchor();
     });
   });
@@ -399,29 +375,6 @@ function initializeMobileToolbar(cy) {
 }
 
 /* ============================================================
-   Date filter (same logic as desktop)
-   ============================================================ */
-
-function applyDateFilterFromAnchor() {
-  var filter = AppState.filter;
-  if (!filter) return;
-
-  var anchor = AppState.anchorDate || today();
-  var days = AppState.activePresetDays;
-
-  if (days === null) {
-    filter.setDateRange(null, null);
-  } else {
-    var endDate = anchor;
-    var startMs = new Date(anchor).getTime() - days * 86400000;
-    var startDate = new Date(startMs).toISOString().split('T')[0];
-    filter.setDateRange(startDate, endDate);
-  }
-
-  filter.apply();
-}
-
-/* ============================================================
    Stats display
    ============================================================ */
 
@@ -433,43 +386,9 @@ function updateStatsDisplay(cy) {
   }
 }
 
-/* ============================================================
-   Switch View
-   ============================================================ */
-
-async function switchView(view) {
-  AppState.currentView = view;
-  var dataUrl = getDataUrl(view);
-
-  try {
-    showLoading('Switching view...');
-    var data = await loadGraphData(dataUrl);
-
-    AppState.cy.elements().remove();
-    addElements(AppState.cy, data.elements);
-
-    runLayout(AppState.cy);
-
-    if (AppState.filter) {
-      // Reset viewPreset so trending velocity filter only applies
-      // on the trending view, not on claims/mentions/dependencies.
-      AppState.filter.setViewPreset(view === 'trending' ? 'trending' : 'all');
-      populateTypeFilters(AppState.cy, AppState.filter);
-      syncFilterUI(AppState.filter);
-      applyDateFilterFromAnchor();
-    }
-
-    updateStatsDisplay(AppState.cy);
-    hideLoading();
-
-    var stats = getGraphStats(AppState.cy);
-    announceToScreenReader('Switched to ' + view + ' view. ' + stats.nodeCount + ' nodes.');
-
-  } catch (error) {
-    console.error('Failed to switch view:', error);
-    hideLoading();
-    showWarning('Could not load "' + view + '" view.');
-  }
+// Mobile uses the graph layout without a minimap.
+function layoutGraphView(cy) {
+  runLayout(cy);
 }
 
 /* ============================================================
@@ -657,34 +576,8 @@ async function initializeApp() {
     var dateInput = document.getElementById('date-anchor');
     if (dateInput) dateInput.value = AppState.anchorDate;
 
-    // Default to live data — pipeline produces live graphs daily.
-    // Users can switch to sample data via the filter modal if needed.
-    AppState.dataSource = 'live';
-    var liveRadio = document.querySelector('input[name="data-source"][value="live"]');
-    if (liveRadio) liveRadio.checked = true;
-    var sampleList = document.getElementById('sample-tier-list');
-    if (sampleList) sampleList.classList.add('hidden');
-
-    // Load data — try live first, fall back to sample only for AI domain
-    var dataUrl = getDataUrl(AppState.currentView);
-    var data;
-    try {
-      data = await loadGraphData(dataUrl);
-    } catch (liveErr) {
-      if (AppState.domain === 'ai') {
-        // AI has sample data to fall back on
-        console.warn('Live data not available (' + liveErr.message + '), falling back to sample');
-        AppState.dataSource = 'sample';
-        dataUrl = getDataUrl(AppState.currentView);
-        data = await loadGraphData(dataUrl);
-        var sampleRadio = document.querySelector('input[name="data-source"][value="sample"]');
-        if (sampleRadio) sampleRadio.checked = true;
-      } else {
-        // Non-AI domains have no sample data — show empty graph
-        console.warn('No data available for domain ' + AppState.domain + ': ' + liveErr.message);
-        data = { elements: { nodes: [], edges: [] }, meta: {} };
-      }
-    }
+    // Preserve the automatic fallback only for the AI domain.
+    var data = await loadInitialGraph({ fallbackToSample: AppState.domain === 'ai' });
 
     // Initialize Cytoscape (no minimap, no navigator)
     AppState.cy = initializeGraph(container, data, getCytoscapeStyles());
@@ -697,6 +590,7 @@ async function initializeApp() {
     // Initialize filter (reuse shared GraphFilter class)
     AppState.filter = new GraphFilter(AppState.cy);
     initializeMobileFilterPanel(AppState.filter);
+    initializeDataSource();
 
     // Apply default date filter
     applyDateFilterFromAnchor();

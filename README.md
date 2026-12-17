@@ -115,7 +115,7 @@ The pipeline's end product is an interactive Cytoscape.js knowledge graph explor
 - **Minimap** — navigator overlay for large graphs
 - **Dark mode** — system-aware with manual toggle
 - **Mobile** — dedicated touch-optimized viewer at `web/mobile/`
-- **Sample data** — small/medium/large/stress tiers for testing without live data
+- **Sample data** — turn on **Sample data** in the toolbar (**Sample** on mobile). The heading shows the active size. Choose a size in **Filters → Data Source** or turn the switch off to return to live data.
 - **Accessibility** — ARIA roles, keyboard navigation, screen reader announcements
 
 **Serving locally:**

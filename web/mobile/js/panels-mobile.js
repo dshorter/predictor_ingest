@@ -264,38 +264,13 @@ function initializeMobileFilterPanel(filter) {
   // Populate type filters dynamically (pass filter for event binding)
   populateTypeFilters(filter.cy, filter);
 
-  // --- Data source radios ---
-  var dataSourceRadios = document.querySelectorAll('input[name="data-source"]');
-  var sampleTierList = document.getElementById('sample-tier-list');
-
-  dataSourceRadios.forEach(function(radio) {
-    radio.addEventListener('change', function() {
-      var isSample = radio.value === 'sample';
-      if (sampleTierList) {
-        sampleTierList.classList.toggle('hidden', !isSample);
-      }
-      var tier = isSample ? AppState.currentTier : null;
-      switchDataSource(radio.value, tier);
-    });
-  });
-
-  // --- Sample tier radios ---
-  var tierRadios = document.querySelectorAll('input[name="sample-tier"]');
-  tierRadios.forEach(function(radio) {
-    radio.addEventListener('change', function() {
-      switchDataSource('sample', radio.value);
-    });
-  });
-
   // --- Date presets in filter modal ---
   var filterPresets = document.querySelectorAll('.filter-modal .date-presets button');
   filterPresets.forEach(function(btn) {
     btn.addEventListener('click', function() {
       var days = btn.dataset.days;
       AppState.activePresetDays = (days === 'all') ? null : parseInt(days);
-      // Sync active class
-      filterPresets.forEach(function(b) { b.classList.remove('active'); });
-      btn.classList.add('active');
+      syncDatePresets();
     });
   });
 
@@ -352,7 +327,6 @@ function initializeMobileFilterPanel(filter) {
   if (applyBtn) {
     applyBtn.addEventListener('click', function() {
       applyDateFilterFromAnchor();
-      filter.apply();
       updateStatsDisplay(window.cy);
       closeMobileFilterModal();
     });
@@ -367,12 +341,12 @@ function initializeMobileFilterPanel(filter) {
       // only applies on the trending view, not on claims/mentions/etc.
       var currentView = AppState.currentView || 'trending';
       filter.setViewPreset(currentView === 'trending' ? 'trending' : 'all');
-      AppState.anchorDate = today();
-      AppState.activePresetDays = 30;
+      AppState.anchorDate = AppState.isSnapshot ? AppState.dateRange.end : today();
+      AppState.activePresetDays = DEFAULT_DATE_WINDOW_DAYS;
       var dateInput = document.getElementById('date-anchor');
       if (dateInput) dateInput.value = AppState.anchorDate;
       applyDateFilterFromAnchor();
-      populateTypeFilters(filter.cy);
+      populateTypeFilters(filter.cy, filter);
       syncFilterUI(filter);
       updateStatsDisplay(window.cy);
     });
