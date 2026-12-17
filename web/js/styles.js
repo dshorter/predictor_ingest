@@ -36,6 +36,7 @@ function getNodeTypeColors() {
     'Program': getCSSVar('--color-program', '#6366F1'),
     'Tool': getCSSVar('--color-tool', '#8B5CF6'),
     'Model': getCSSVar('--color-model', '#7C3AED'),
+    'Software': getCSSVar('--color-software', '#14B8A6'),
     'Dataset': getCSSVar('--color-dataset', '#F59E0B'),
     'Benchmark': getCSSVar('--color-benchmark', '#D97706'),
     'Paper': getCSSVar('--color-paper', '#10B981'),

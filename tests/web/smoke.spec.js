@@ -448,6 +448,17 @@ test.describe('Graph Loading', () => {
     expect(edgeCount).toBe(9);
   });
 
+  test('Software nodes use the Semiconductors domain color', async ({ page }) => {
+    const { typeColors } = JSON.parse(readWeb('data/domains/semiconductors.json'));
+    await page.addScriptTag({ content: readWeb('js/styles.js') });
+    const color = await page.evaluate(software => {
+      document.documentElement.style.setProperty('--color-software', software);
+      const node = getCytoscapeStyles().find(rule => rule.selector === 'node');
+      return node.style['background-color']({ data: key => key === 'type' && 'Software' });
+    }, typeColors.Software);
+    expect(color).toBe(typeColors.Software);
+  });
+
   test('nodes have correct data properties', async ({ page }) => {
     await loadApp(page);
     const apex = await page.evaluate(() => {
